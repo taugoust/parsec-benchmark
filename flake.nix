@@ -120,7 +120,7 @@
             vips = "glib/libxml2 autotools dependency closure; not attempted";
             facesim = "large C++ build with pthread-only task queue (no serial variant); not attempted";
             bodytrack = "C++ autotools build whose serial variant still links the threads library; not attempted";
-            raytrace = "depends on Mesa/X11 libraries; not attempted";
+            raytrace = "MiniView/rtview requires display code unconditionally in its build (X11/OpenGL/GLUT), with no supported headless compile option; not packaged for static musl";
             ferret = "depends on GSL, libjpeg and the LSH toolkit with a pthread pipeline; not attempted";
           };
 
@@ -160,10 +160,32 @@
             '';
           inputDataPackages = lib.listToAttrs (map (b: lib.nameValuePair b.benchmark (mkInputData b))
             (lib.filter hasInputs benchmarks));
+          additionalInputArchives = {
+            x264 = { dir = "apps/x264"; test = "50743ceaa0acba3a096c730f6f4c1321603ee1ef804b5983c975db3ab2c2bc57"; simdev = "cfd4b525bec3f0cd4a4705199bcbe04ae22b7f55dba05b7d8ce88896624d60d0"; };
+            bodytrack = { dir = "apps/bodytrack"; test = "45345f312c38d0d263bfbcf8b9b7ebae63bbeef6a3bbfbb044221e0b1e1922ab"; simdev = "45345f312c38d0d263bfbcf8b9b7ebae63bbeef6a3bbfbb044221e0b1e1922ab"; };
+            ferret = { dir = "apps/ferret"; test = "197f8146b1abd0eb2165a1c91764780f947a20c536724f384314e2f006af65f4"; simdev = "f821396e6685cf454b8710e10fc4d3f7ddee74dbfa24bb68cf1c4c33c1d17883"; };
+            vips = { dir = "apps/vips"; test = "c8c2b41932ac57aa7b13632b2dd0731171479ed52a23855610454a2538fadcc5"; simdev = "c8c2b41932ac57aa7b13632b2dd0731171479ed52a23855610454a2538fadcc5"; };
+          };
+          mkAdditionalInputData = name: archiveInfo:
+            pkgs.runCommand "parsec-input-data-${name}" {
+              nativeBuildInputs = [ pkgs.gnutar ];
+              passthru.archives = lib.genAttrs [ "test" "simdev" ] (class: {
+                path = "pkgs/${archiveInfo.dir}/inputs/input_${class}.tar";
+                sha256 = archiveInfo.${class};
+              });
+            } ''
+              mkdir -p "$out/test" "$out/simdev"
+              ${lib.concatMapStringsSep "\n" (class:
+                let archive = ./pkgs + "/${archiveInfo.dir}/inputs/input_${class}.tar";
+                in if builtins.hashFile "sha256" archive != archiveInfo.${class}
+                   then throw "PARSEC ${name} input_${class}.tar differs from pinned SHA-256"
+                   else ''tar -xf ${archive} -C "$out/${class}"'') [ "test" "simdev" ]}
+            '';
+          allInputDataPackages = inputDataPackages // lib.mapAttrs mkAdditionalInputData additionalInputArchives;
           inputData = pkgs.runCommand "parsec-input-data" { } ''
             mkdir -p "$out"
-            ${lib.concatMapStringsSep "\n" (name: ''ln -s ${inputDataPackages.${name}} "$out/${name}"'')
-              (lib.attrNames inputDataPackages)}
+            ${lib.concatMapStringsSep "\n" (name: ''ln -s ${allInputDataPackages.${name}} "$out/${name}"'')
+              (lib.attrNames allInputDataPackages)}
           '';
 
           mkManifest = { entries, targetTriple, libcName, isStatic, nonPie, optimization, cflags, ldflags }:
@@ -329,10 +351,47 @@
             x86_64 = { muslPkgs = x86MuslPkgs; arch = "x86_64"; flags = x86GuestFlags; };
             aarch64 = { muslPkgs = aarch64MuslPkgs; arch = "aarch64"; flags = aarch64GuestFlags; };
           };
+          extraPackages = family:
+            let
+              targetTriple = "${family.arch}-linux-musl";
+              common = { inherit pkgs targetTriple; muslPkgs = family.muslPkgs; arch = family.arch; flags = family.flags; };
+            in {
+              x264 = import ./nix/x264.nix common;
+              bodytrack = import ./nix/bodytrack.nix common;
+              facesim = import ./nix/facesim.nix common;
+              ferret = import ./nix/ferret.nix common;
+              vips = import ./nix/vips.nix common;
+            };
+          mergeStatic = family: base: extras:
+            pkgs.runCommand "parsec-${family.arch}-musl-static-serial" {
+              nativeBuildInputs = [ pkgs.python3 pkgs.coreutils ];
+            } ''
+              mkdir -p "$out/bin"
+              cp -a ${base}/bin/. "$out/bin/"
+              chmod -R u+w "$out/bin"
+              ${lib.concatMapStringsSep "\n" (drv: ''cp -a ${drv}/bin/${drv.passthru.benchmark}-serial-static-musl "$out/bin/"; chmod -R u+w "$out/bin"'') extras}
+              python - "$out" ${base}/manifest.json ${lib.concatMapStringsSep " " (drv: "${drv}/manifest.json") extras} <<'PY'
+              import json, pathlib, sys
+              out = pathlib.Path(sys.argv[1])
+              base = json.loads(pathlib.Path(sys.argv[2]).read_text())
+              additions = [json.loads(pathlib.Path(p).read_text()) for p in sys.argv[3:]]
+              base["benchmarks"].extend(additions)
+              included = {item["benchmark"] for item in additions}
+              base["unsupported"] = {name: reason for name, reason in base["unsupported"].items() if name not in included}
+              (out / "manifest.json").write_text(json.dumps(base, indent=2, sort_keys=True) + "\n")
+              PY
+            '';
           guestPackages = lib.concatMapAttrs (arch: family:
-            { "parsec-${arch}-musl-static-serial" = mkStatic family; }
+            let
+              extras = extraPackages family;
+              standalone = lib.mapAttrs' (name: drv: lib.nameValuePair
+                "parsec-${arch}-musl-static-serial-${name}" drv) extras;
+            in {
+              "parsec-${arch}-musl-static-serial" = mergeStatic family (mkStatic family) (lib.attrValues extras);
+            }
             // lib.listToAttrs (map (name: lib.nameValuePair "parsec-${arch}-musl-static-serial-${name}"
                  (mkStatic (family // { only = name; }))) benchmarkNames)
+            // standalone
           ) guestFamilies;
           nativePackages = lib.optionalAttrs (pkgs.stdenv.hostPlatform.isx86_64 || pkgs.stdenv.hostPlatform.isAarch64) {
             parsec-serial = mkParsec {
@@ -346,7 +405,7 @@
         in
         guestPackages // nativePackages // {
           parsec-input-data = inputData;
-        } // lib.mapAttrs' (name: drv: lib.nameValuePair "parsec-input-data-${name}" drv) inputDataPackages // {
+        } // lib.mapAttrs' (name: drv: lib.nameValuePair "parsec-input-data-${name}" drv) allInputDataPackages // {
           default = nativePackages.parsec-serial or guestPackages.parsec-x86_64-musl-static-serial;
         });
 
