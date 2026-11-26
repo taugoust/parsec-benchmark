@@ -86,7 +86,7 @@ stdenv.mkDerivation {
       };
       input_archive = { path = inputArchive; sha256 = inputArchiveHash; };
       input_archive_test = { path = "pkgs/apps/bodytrack/inputs/input_test.tar"; sha256 = "45345f312c38d0d263bfbcf8b9b7ebae63bbeef6a3bbfbb044221e0b1e1922ab"; };
-      output_files = [ "sequenceB_1/poses.txt" ];
+      output_files = [ "sequenceB_1/poses.txt" "sequenceB_1/Result0000.bmp" ];
       source_dir = "pkgs/apps/bodytrack/src";
       sources = [ "TrackingBenchmark/main.cpp" ];
       language = "c++";
