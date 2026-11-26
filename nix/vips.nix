@@ -34,6 +34,11 @@ stdenv.mkDerivation {
   buildInputs = with staticPkgs; [ glib libxml2 zlib ];
   inherit configureFlags;
   configurePlatforms = [ "build" "host" ];
+  postPatch = ''
+    # The bundle calls every guest program.elf. Preserve VIPS multicall
+    # dispatch as its upstream name instead of selecting a program.elf op.
+    substituteInPlace tools/iofuncs/vips.c --replace-fail 'im_init_world( argv[0] )' 'im_init_world( "vips" )'
+  '';
   preConfigure = "chmod +x configure";
   preInstall = "chmod +x mkinstalldirs";
   doCheck = false;
@@ -72,7 +77,7 @@ stdenv.mkDerivation {
       source_dir = "pkgs/apps/vips/src";
       sources = [ "libvips/other/im_benchmark.c" ];
       language = "c";
-      source_patched = false;
+      source_patched = true;
       optimization = "-O2";
       cflags = flags ++ [ "-O2" "-g" "-fno-PIE" "-std=gnu89" ];
       ldflags = [ "-static" "-no-pie" ];
@@ -81,7 +86,7 @@ stdenv.mkDerivation {
       libc = "musl";
       static = true;
       non_pie = true;
-      note = "VIPS 7.22.1 built serially with optional image formats disabled.";
+      note = "VIPS 7.22.1 built serially with optional image formats disabled. The dispatcher initializes its original vips program name explicitly, preserving multicall behavior when the harness relocates the executable to program.elf; no numerical or threading code is changed.";
     }}
     JSON
   '';
