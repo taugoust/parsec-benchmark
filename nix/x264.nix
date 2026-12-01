@@ -59,7 +59,7 @@ stdenv.mkDerivation {
       source_dir = "pkgs/apps/x264/src";
       sources = [ "x264.c" "encoder/encoder.c" ];
       language = "c";
-      source_patched = false;
+      source_patched = true;
       optimization = "-O2";
       inherit cflags;
       ldflags = [ "-static" "-no-pie" ];
@@ -68,7 +68,7 @@ stdenv.mkDerivation {
       libc = "musl";
       static = true;
       non_pie = true;
-      note = "Generic-C x264 with assembly disabled and the upstream gcc-serial --disable-pthread configuration. -fno-aggressive-loop-optimizations is an O2 compatibility candidate after upstream O2 CQM cleanup crashes; numerical output correctness is unverified and no performance claim is made.";
+      note = "Wall-clock fps omitted from final CLI statistics. --quiet suppresses progress timing. Generic-C x264 with assembly disabled and the upstream gcc-serial --disable-pthread configuration. -fno-aggressive-loop-optimizations is an O2 compatibility candidate after upstream O2 CQM cleanup crashes; numerical output correctness is unverified and no performance claim is made.";
     }}
     JSON
     runHook postInstall

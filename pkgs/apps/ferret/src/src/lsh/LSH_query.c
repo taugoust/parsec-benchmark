@@ -124,7 +124,9 @@ void LSH_hash_score (LSH_t *lsh, int L, const float *pnt, uint32_t **hash, ptb_v
 			}
 
 			t = floor(s / lsh->W[i]);
-			hash[i][j] = t;
+			/* Negative bins wrap modulo 2^32, not float-to-unsigned UB. */
+			assert(t >= -2147483648.0 && t < 2147483648.0);
+			hash[i][j] = (uint32_t)(int32_t)t;
 			t = s - t * lsh->W[i];
 			ptb[i][p].set = 1 << j;
 			ptb[i][p].dir = 0;

@@ -53,3 +53,23 @@ in `scandir`/`alphasort` order, rather than filesystem-dependent `readdir` order
 Image extraction, search and ranked results are unchanged. Fixing the timing line
 alone was insufficient: repeated native runs produced identical per-query results
 in different line orders.
+
+LSH negative hash bins explicitly convert through signed int32 before uint32,
+with a range assertion. The upstream float-to-unsigned conversion is undefined
+for negative bins and yields different results on AArch64 and x86-64. The patch
+preserves the intended modulo-2^32 hash without changing the search algorithm.
+
+## x264
+
+The CLI final summary retains encoded frame count and content bitrate but omits
+wall-clock fps. The declared `--quiet` arguments also suppress timed progress
+updates. Encoding, frame rate metadata and the output bitstream are unchanged.
+
+## Swaptions
+
+The guest uses 64 trials, rounding simdev's 50 up to a multiple of `BLOCK_SIZE=16`.
+The original loop always processes whole batches but divides its accumulated
+statistics by the requested count. At 50 it accumulates 64 trials and can take
+sqrt of a negative variance, printing ISA-dependent NaN signs. At 64 it reports
+real standard errors without any numerical or output-format patch. The manifest
+retains the original upstream argument string separately.

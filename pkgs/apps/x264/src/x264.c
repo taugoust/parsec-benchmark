@@ -813,7 +813,7 @@ static int  Encode( x264_param_t *param, cli_opt_t *opt )
     x264_picture_t pic;
 
     int     i_frame, i_frame_total;
-    int64_t i_start, i_end;
+    int64_t i_start;
     int64_t i_file;
     int     i_frame_size;
     int     i_update_interval;
@@ -905,7 +905,6 @@ static int  Encode( x264_param_t *param, cli_opt_t *opt )
     __parsec_roi_end();
 #endif
 
-    i_end = x264_mdate();
     x264_picture_clean( &pic );
     /* Erase progress indicator before printing encoding stats. */
     if( opt->b_progress )
@@ -922,10 +921,8 @@ static int  Encode( x264_param_t *param, cli_opt_t *opt )
 
     if( i_frame > 0 )
     {
-        double fps = (double)i_frame * (double)1000000 /
-                     (double)( i_end - i_start );
-
-        fprintf( stderr, "encoded %d frames, %.2f fps, %.2f kb/s\n", i_frame, fps,
+        /* PARSEC serial contract: report content statistics, not wall-clock fps. */
+        fprintf( stderr, "encoded %d frames, %.2f kb/s\n", i_frame,
                  (double) i_file * 8 * param->i_fps_num /
                  ( (double) param->i_fps_den * i_frame * 1000 ) );
     }

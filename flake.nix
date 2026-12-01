@@ -35,10 +35,13 @@
                           "HJM_Securities.cpp" ];
               defines = [ ];
               libs = [ "-lm" ];
-              args = [ "-ns" "3" "-sm" "50" "-nt" "1" ];
+              # Round simdev's 50 trials up to complete BLOCK_SIZE=16 batches.
+              # The upstream loop otherwise accumulates 64 but divides by 50.
+              args = [ "-ns" "3" "-sm" "64" "-nt" "1" ];
               inputFiles = [ ];
               outputFiles = [ ];
               upstreamRunArgs = "-ns 3 -sm 50 -nt \${NTHREADS}";
+              note = "simdev adjusted to 64 trials (whole batches of 16) to avoid NaN StdError";
             }
             {
               benchmark = "streamcluster"; dir = "kernels/streamcluster"; lang = "c++";
@@ -451,7 +454,7 @@
               arch = if system == "aarch64-linux" then "aarch64" else "x86_64";
               packages = map (name:
                 self.packages.${system}."parsec-${arch}-musl-static-serial-${name}")
-                [ "facesim" "raytrace" "vips" "ferret" ];
+                [ "facesim" "raytrace" "vips" "ferret" "x264" "swaptions" ];
             in pkgs.runCommand "check-parsec-deterministic-serial-guests" {
               nativeBuildInputs = [ pkgs.python3 ];
             } ''
