@@ -31,7 +31,8 @@ let
     mode = "serial";
     threading = "serial";
     binary = "bin/raytrace${suffix}";
-    inherit args cflags sources targetTriple;
+    inherit args cflags sources;
+    target_triple = targetTriple;
     upstream_run_args = "bunny.obj -automove -nthreads \${NTHREADS} -frames 1 -res 16 16";
     input_class = "simdev";
     input_files = [ "bunny.obj" ];

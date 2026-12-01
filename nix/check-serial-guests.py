@@ -43,6 +43,8 @@ data = Path(sys.argv[1])
 for argument in sys.argv[2:]:
     package = Path(argument)
     manifest = json.loads((package / "manifest.json").read_text())
+    assert manifest["target_triple"] in ("aarch64-linux-musl", "x86_64-linux-musl")
+    assert manifest["static"] and manifest["non_pie"] and manifest["threading"] == "serial"
     first = run(package, data, manifest)
     second = run(package, data, manifest)
     assert first == second, manifest["benchmark"]
