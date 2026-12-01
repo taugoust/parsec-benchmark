@@ -29,7 +29,7 @@ with "CMAKE_"...
 #endif
 
 // -------------------------------------------------------
-#ifdef _WIN32
+#if defined(_WIN32) || defined(PARSEC_HEADLESS)
 #define USE_PBOS 0
 #else
 #define USE_PBOS 1

@@ -1,7 +1,9 @@
 #include "LRT/include/lrt.h"
 #include "FrameBuffer.hxx"
+#ifndef PARSEC_HEADLESS
 #include "FrameBuffer/PBOFrameBuffer.hxx"
 #include "FrameBuffer/GLTextureFB.hxx"
+#endif
 #include "FrameBuffer/MemoryFrameBuffer.hxx"
 
 #define DBG(a) /* do nothing */
@@ -23,6 +25,7 @@ RGBAucharFrameBuffer *RGBAucharFrameBuffer::create()
     return new LRT::MemoryFrameBuffer;
   }
 
+#ifndef PARSEC_HEADLESS
   if (Options::usePBOs)
     {
       // try allocating one ..
@@ -43,6 +46,9 @@ RGBAucharFrameBuffer *RGBAucharFrameBuffer::create()
     throw "panic: could not allocate _any_ kind of framebuffer ...";
 
   return frameBuffer;
+#else
+  FATAL("Headless rendering requires a memory framebuffer");
+#endif
 }
 
 

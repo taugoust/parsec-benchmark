@@ -36,7 +36,7 @@ let
     source_dir = "pkgs/apps/ferret/src";
     sources = [ "benchmark/ferret-serial.c" "src/*.c" "src/lsh/*.c" "image/*.c" ];
     language = "c";
-    source_patched = false;
+    source_patched = true;
     optimization = "-O2";
     inherit cflags;
     ldflags = [ "-static" "-no-pie" ];
@@ -45,7 +45,8 @@ let
     libc = "musl";
     static = true;
     non_pie = true;
-    note = "Upstream gcc-serial selects benchmark/ferret-serial.c, which rejects NTHREAD != 1. Corel and query archive paths remain nested, matching argv directory contracts; no pthread creation workaround.";
+    note = "Upstream serial code rejects NTHREAD != 1 and preserves nested input paths. "
+      + "Only the QUERY TIME wall-clock diagnostic is omitted, not search results.";
   };
 in stdenv.mkDerivation {
   pname = "parsec-ferret-${arch}-musl-static-serial";

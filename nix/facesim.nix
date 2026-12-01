@@ -3,8 +3,11 @@ let
   lib = pkgs.lib;
   stdenv = muslPkgs.stdenv;
   args = [ "-timing" "-threads" "1" ];
+  inputs = import ./facesim-inputs.nix { inherit pkgs; };
   src = ../pkgs/apps/facesim/src;
-  baseCflags = flags ++ [ "-O2" "-g" "-fno-PIE" "-ffp-contract=off" "-fexceptions" "-std=gnu++98" "-fpermissive" ];
+  baseCflags = flags ++ [
+    "-O2" "-g" "-fno-PIE" "-ffp-contract=off" "-fexceptions" "-std=gnu++98" "-fpermissive"
+  ];
   cflags = baseCflags ++ [ "-DNEW_SERIAL_IMPLEMENTATIOM" ];
   manifest = {
     schema = 1;
@@ -16,11 +19,24 @@ let
     threading = "serial";
     binary = "bin/facesim${suffix}";
     inherit args;
-    input_class = "unavailable (requires external Face_Data dataset)";
-    input_files = [ ];
-    input_data = { };
-    input_archive = null;
-    output_files = [ ];
+    input_class = "simsmall";
+    input_files = inputs.files;
+    input_data = lib.genAttrs inputs.files (file: "facesim/simsmall/${file}");
+    input_archive = {
+      path = "parsec-3.0/pkgs/apps/facesim/inputs/input_simsmall.tar";
+      sha256 = inputs.archiveSha256;
+      source = inputs.archive.url;
+    };
+    output_files = [
+      "log.txt" "controls.1" "last_frame"
+      "deformable_object_1_particle_class_state.1"
+      "deformable_object_1_particle_mass.1" "deformable_object_1_position.1"
+      "rigid_bodies.1" "rigid_body_active_ids.1" "rigid_body_names" "rigid_body_key"
+      "rigid_body_implicit_surface_active_ids.1" "rigid_body_implicit_surface_key"
+      "rigid_body_triangulated_surface_active_ids.1"
+      "rigid_body_triangulated_surface_1.tri" "rigid_body_triangulated_surface_2.tri"
+      "rigid_body_implicit_surface_1.phi" "rigid_body_implicit_surface_2.phi"
+    ];
     source_dir = "pkgs/apps/facesim/src";
     sources = [ "Benchmarks/facesim/main.cpp" ];
     language = "c++";
@@ -33,7 +49,10 @@ let
     libc = "musl";
     static = true;
     non_pie = true;
-    note = "Upstream gcc-serial configuration: version=serial defines NEW_SERIAL_IMPLEMENTATIOM, which selects serial code paths; ENABLE_PTHREADS is unset and the CLI uses -threads 1. Build-time compatibility correction removes invalid A.x33/B.x33 terms from DIAGONAL_MATRIX_2X2::Inner_Product (2x2 matrices only have x11/x22); no threading behavior is patched. Execution requires external Face_Data/Eftychis_840k assets absent from this fork, so this is a binary-only artifact.";
+    note = "Upstream gcc-serial defines NEW_SERIAL_IMPLEMENTATIOM with ENABLE_PTHREADS unset. "
+      + "The 2x2 inner product correction only removes invalid x33 terms. "
+      + "Official simsmall assets come from verified mirrors. Outputs are written in cwd. "
+      + "LOG_ENTRY elapsed times are fixed to zero, without altering simulation timesteps.";
   };
 in stdenv.mkDerivation {
   pname = "parsec-facesim-${arch}-musl-static-serial";
@@ -51,7 +70,11 @@ in stdenv.mkDerivation {
     cp -R pkgs/apps/facesim/src facesim-src
     chmod -R u+w facesim-src
     cd facesim-src
-    substituteInPlace Public_Library/Matrices_And_Vectors/DIAGONAL_MATRIX_2X2.h --replace-fail 'return A.x11 * B.x11 + A.x22 * B.x22 + A.x33 * B.x33;' 'return A.x11 * B.x11 + A.x22 * B.x22;'
+    substituteInPlace Public_Library/Matrices_And_Vectors/DIAGONAL_MATRIX_2X2.h \
+      --replace-fail 'return A.x11 * B.x11 + A.x22 * B.x22 + A.x33 * B.x33;' \
+                     'return A.x11 * B.x11 + A.x22 * B.x22;'
+    substituteInPlace Benchmarks/facesim/Storytelling/STORYTELLING_EXAMPLE.h \
+      --replace-fail 'output_directory = "Storytelling/output";' 'output_directory = ".";'
     export CXX=${stdenv.cc.targetPrefix}g++
     export CC=${stdenv.cc.targetPrefix}gcc
     export CXXFLAGS="${lib.concatStringsSep " " baseCflags}"
@@ -76,6 +99,14 @@ in stdenv.mkDerivation {
     JSON
     runHook postInstall
   '';
-  passthru = { benchmark = "facesim"; inherit args manifest; inputArchive = null; inputArchiveSha256 = null; };
-  meta = { description = "PARSEC 3.0 Facesim static musl serial build (${targetTriple})"; platforms = lib.platforms.linux; };
+  passthru = {
+    benchmark = "facesim";
+    inherit args manifest;
+    inputArchive = inputs.archive;
+    inputArchiveSha256 = inputs.archiveSha256;
+  };
+  meta = {
+    description = "PARSEC 3.0 Facesim static musl serial build (${targetTriple})";
+    platforms = lib.platforms.linux;
+  };
 }

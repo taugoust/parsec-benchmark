@@ -73,6 +73,7 @@ stdenv.mkDerivation {
       inherit args;
       input_class = "simdev";
       input_files = [ "barbados_256x288.v" ];
+      input_data = { "barbados_256x288.v" = "vips/simdev/barbados_256x288.v"; };
       output_files = [ "output.v" ];
       source_dir = "pkgs/apps/vips/src";
       sources = [ "libvips/other/im_benchmark.c" ];
@@ -86,7 +87,9 @@ stdenv.mkDerivation {
       libc = "musl";
       static = true;
       non_pie = true;
-      note = "VIPS 7.22.1 built serially with optional image formats disabled. The dispatcher initializes its original vips program name explicitly, preserving multicall behavior when the harness relocates the executable to program.elf; no numerical or threading code is changed.";
+      note = "VIPS 7.22.1 serial build with optional image formats disabled. "
+        + "Dispatcher initialization preserves multicall behavior after relocation to program.elf. "
+        + "History timestamps use Unix epoch with TZ=UTC, without changing image computation.";
     }}
     JSON
   '';

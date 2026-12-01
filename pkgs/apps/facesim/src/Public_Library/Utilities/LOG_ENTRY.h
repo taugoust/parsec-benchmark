@@ -64,7 +64,8 @@ public:
 
 	void Stop()
 	{
-		double time_since_start = (TIMER::Singleton()->Peek_Time (timer_id) - timer_start_time) / 1000;
+		// Reproducible benchmark logs, not wall-clock performance measurements.
+		double time_since_start = 0;
 
 		if (depth <= verbosity_level)
 		{

@@ -561,7 +561,9 @@ void Context::buildSpatialIndexStructure()
   m_bvh->build(m_mesh->getAABB(),m_mesh->getCentroidAABB());
 
   const float t = timer.stop();
+#ifndef PARSEC_HEADLESS
   cout << "build time " << t << endl;
+#endif
 
 #ifdef USE_GRID
   {
@@ -575,7 +577,9 @@ void Context::buildSpatialIndexStructure()
     RecursiveGrid *grid = new RecursiveGrid(primList,ID,0,IDs);
 
     const float t = timer.stop();
+#ifndef PARSEC_HEADLESS
     cout << "grid build time " << t << endl;
+#endif
   }
 #endif
 

@@ -69,24 +69,22 @@ int scan_dir (const char *, char *head);
 
 int dir_helper (char *dir, char *head)
 {
-	DIR *pd = NULL;
-	struct dirent *ent = NULL;
+	struct dirent **entries = NULL;
 	int result = 0;
-	pd = opendir(dir);
-	if (pd == NULL) goto except;
-	for (;;)
+	int i;
+	/* Query order must not depend on filesystem directory enumeration. */
+	int count = scandir(dir, &entries, NULL, alphasort);
+	if (count < 0)
 	{
-		ent = readdir(pd);
-		if (ent == NULL) break;
-		if (scan_dir(ent->d_name, head) != 0) return -1;
+		perror("Error:");
+		return -1;
 	}
-	goto final;
-
-except:
-	result = -1;
-	perror("Error:");
-final:
-	if (pd != NULL) closedir(pd);
+	for (i = 0; i < count; i++)
+	{
+		if (result == 0 && scan_dir(entries[i]->d_name, head) != 0) result = -1;
+		free(entries[i]);
+	}
+	free(entries);
 	return result;
 }
 
@@ -311,7 +309,7 @@ int main (int argc, char *argv[])
 	__parsec_roi_ends();
 #endif
 
-	stimer_tuck(&tmr, "QUERY TIME");
+	/* Reproducible serial guest: do not print wall-clock query time. */
 
 	ret = cass_env_close(env, 0);
 	if (ret != 0) { printf("ERROR: %s\n", cass_strerror(ret)); return 0; }

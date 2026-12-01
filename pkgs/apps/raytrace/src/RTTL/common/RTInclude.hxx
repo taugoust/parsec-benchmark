@@ -15,13 +15,13 @@
 #define access     _access
 #define strcasecmp stricmp
 #define ftruncate  truncate
-#endif //_WIN32
 
 #define getcwd     _getcwd
 #define chdir      _chdir
 #define fileno     _fileno
 #define sleep      Sleep
 #define strdup     _strdup
+#endif //_WIN32
 
 // default includes
 #include <assert.h>
@@ -147,7 +147,7 @@ __forceinline int __builtin_expect(int a, int p) { return a; }
 #endif
 
 /// Defined if all SSE ops are emulated (SSE-less implementation).
-#define RT_EMULATE_SSE
+// Use SSE2 on x86 and the pinned sse2neon translation on AArch64.
 #ifdef  RT_EMULATE_SSE
 #include "RTEmulatedSSE.hxx"
 
@@ -159,14 +159,15 @@ __forceinline int __builtin_expect(int a, int p) { return a; }
 #ifdef _MSC_VER
 #include <intrin.h>
 #endif
+#ifdef __aarch64__
+#include <sse2neon.h>
+#else
 #include <xmmintrin.h>
 #include <emmintrin.h>
+#endif
 
 #if defined(__GNUC__) && !defined(__INTEL_COMPILER)
 
-_INLINE float  abs(float v)  { return fabsf(v); }
-_INLINE double abs(double v) { return fabs(v);  }
-_INLINE long   abs(long v)   { return labs(v);  }
 
 // GNU C++ follows strict standard interpretation in which
 // __m128/i are primary data types for which

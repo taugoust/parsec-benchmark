@@ -30,6 +30,10 @@ _INLINE int atomic_add(atomic_t *v, const int c) {
   }                                                              
   return e;
 }
+#elif defined(__aarch64__)
+_INLINE int atomic_add(atomic_t *v, const int c) {
+  return __atomic_add_fetch(v, c, __ATOMIC_SEQ_CST);
+}
 #else
 _INLINE int atomic_add(atomic_t *v, const int c) {
   int i = c;

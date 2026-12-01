@@ -287,26 +287,15 @@ namespace RTTL {
         _INLINE sse_f center()   const { return *RTBox_t<1, sse_f>::center(); }
         _INLINE sse_f diameter() const { return *RTBox_t<1, sse_f>::diameter(); }
 
-        #ifdef  RT_EMULATE_SSE
-        // No alignment in emulation mode -- has to create 3D boxes to compute area/volume.
+        // Compute from the three coordinates, not a layout-punned aligned box.
+        // RTData_t<3,float,16> pads to 16 floats, not one SSE register.
         _INLINE float volume() const {
             return RTBox_t<3, float, 0>(min3f(), max3f()).volume();
         }
         _INLINE float area() const {
             return RTBox_t<3, float, 0>(min3f(), max3f()).area();
         }
-        #else
-        /// Treat this as aligned box of 3D vectors (which it is really is).
-        _INLINE float volume() const {
-            return ((RTBox_t<3, float, 16>*)this)->volume();
-        }
-        _INLINE float area() const {
-            float a3 = ((RTBox_t<3, float, 16>*)this)->area();
-            //float a4 = ((RTBox_t<4, float, 16>*)this)->area();
-            //cout << a3 << "\t" << a4 << endl;
-            return a3;
-        }
-        #endif
+
       _INLINE RTVec3f& min3f() const {
             return (RTVec3f&)m_min;
       }

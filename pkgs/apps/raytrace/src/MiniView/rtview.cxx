@@ -1,7 +1,9 @@
 #include "RTTL/common/RTInclude.hxx"
 #include "LRT/include/lrt.h"
 #include "LRT/FrameBuffer.hxx"
+#ifndef PARSEC_HEADLESS
 #include "LRT/FrameBuffer/PBOFrameBuffer.hxx"
+#endif
 #include "Camera.hxx"
 #include "ObjParser.hxx"
 #include "RTTL/common/Timer.hxx"
@@ -47,6 +49,7 @@ LRTFrameBufferHandle lrtFrameBuffer;
 LRTContext lrtContext;
 LRTCamera  lrtCamera;
 
+#ifndef PARSEC_HEADLESS
 void InitGL()
 {
   glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
@@ -54,6 +57,8 @@ void InitGL()
   glDisable(GL_DEPTH_TEST);
   glDisable(GL_LIGHTING);
 }
+
+#endif
 
 void render()
 {
@@ -87,6 +92,7 @@ void render()
   }
 }
 
+#ifndef PARSEC_HEADLESS
 void display(void)
 {
   render();
@@ -228,6 +234,8 @@ void specialfunc(int key, int x, int y)
   }
 }
 
+#endif
+
 void parseRTVec3f(int argc, char* argv[], int& p, RTVec3f& vec)
 {
   if (p+3 > argc) {
@@ -263,6 +271,9 @@ void parseCommandLine(int argc, char* argv[])
   }
   viewerAngle = options.get("vangle", viewerAngle);
   glDisplay = options.defined("display");
+#ifdef PARSEC_HEADLESS
+  if (glDisplay) FATAL("This build has no display support");
+#endif
   framesToRender = options.get("frames", framesToRender);
   autoMoveCamera = options.defined("automove");
   if (options.defined("res")) {
@@ -365,6 +376,7 @@ int main(int argc, char* argv[])
 
   parseCommandLine(argc, argv);
 
+#ifndef PARSEC_HEADLESS
   if (glDisplay) {
     /* initialize glut */
     glutInit(&argc, argv);
@@ -374,6 +386,7 @@ int main(int argc, char* argv[])
     glutCreateWindow("rtview");
     InitGL();
   } else
+#endif
     LRT::FrameBuffer::Options::useMemoryFB = true;
 
   /* create LRT 'objects' */
@@ -460,6 +473,7 @@ int main(int argc, char* argv[])
   camera.initMatrix(viewerOrigin,viewerDirection,viewerUp,viewerAngle);
   lrtBuildContext(lrtContext);
 
+#ifndef PARSEC_HEADLESS
   if (glDisplay) {
     cout << "Starting glut..." << endl; 
 
@@ -477,7 +491,9 @@ int main(int argc, char* argv[])
     __parsec_roi_begin();
 #endif
     glutMainLoop();
-  } else {
+  } else
+#endif
+  {
     cout << "Rendering " << framesToRender << " frames... " << endl << flush;
 #ifdef ENABLE_PARSEC_HOOKS
     __parsec_roi_begin();

@@ -6,6 +6,7 @@
 
 #include "RTTL/common/RTInclude.hxx"
 #include "RTTL/common/RTVec.hxx"
+#ifndef PARSEC_HEADLESS
 #define GL_GLEXT_PROTOTYPES
 #ifdef THIS_IS_APPLE
 #include <glut.h>
@@ -22,6 +23,8 @@ extern "C" {
 #endif
 #endif
 
+
+#endif // !PARSEC_HEADLESS
 
 #define BEGIN_NAMESPACE {
 #define END_NAMESPACE }

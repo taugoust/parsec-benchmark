@@ -161,6 +161,11 @@
           inputDataPackages = lib.listToAttrs (map (b: lib.nameValuePair b.benchmark (mkInputData b))
             (lib.filter hasInputs benchmarks));
           additionalInputArchives = {
+            raytrace = {
+              dir = "apps/raytrace";
+              test = "e9a232cea4727315547bb2529bef8c51d89da86b883c88db0863cea25e3b66cc";
+              simdev = "c814ad9f4f2742151e8fa4d9b0124eda5c46f7e26fd3e8b32137c26c3675217d";
+            };
             x264 = { dir = "apps/x264"; test = "50743ceaa0acba3a096c730f6f4c1321603ee1ef804b5983c975db3ab2c2bc57"; simdev = "cfd4b525bec3f0cd4a4705199bcbe04ae22b7f55dba05b7d8ce88896624d60d0"; };
             bodytrack = { dir = "apps/bodytrack"; test = "45345f312c38d0d263bfbcf8b9b7ebae63bbeef6a3bbfbb044221e0b1e1922ab"; simdev = "45345f312c38d0d263bfbcf8b9b7ebae63bbeef6a3bbfbb044221e0b1e1922ab"; };
             ferret = { dir = "apps/ferret"; test = "197f8146b1abd0eb2165a1c91764780f947a20c536724f384314e2f006af65f4"; simdev = "f821396e6685cf454b8710e10fc4d3f7ddee74dbfa24bb68cf1c4c33c1d17883"; };
@@ -181,7 +186,9 @@
                    then throw "PARSEC ${name} input_${class}.tar differs from pinned SHA-256"
                    else ''tar -xf ${archive} -C "$out/${class}"'') [ "test" "simdev" ]}
             '';
-          allInputDataPackages = inputDataPackages // lib.mapAttrs mkAdditionalInputData additionalInputArchives;
+          allInputDataPackages = inputDataPackages
+            // lib.mapAttrs mkAdditionalInputData additionalInputArchives
+            // { facesim = (import ./nix/facesim-inputs.nix { inherit pkgs; }).data; };
           inputData = pkgs.runCommand "parsec-input-data" { } ''
             mkdir -p "$out"
             ${lib.concatMapStringsSep "\n" (name: ''ln -s ${allInputDataPackages.${name}} "$out/${name}"'')
@@ -359,6 +366,7 @@
               x264 = import ./nix/x264.nix common;
               bodytrack = import ./nix/bodytrack.nix common;
               facesim = import ./nix/facesim.nix common;
+              raytrace = import ./nix/raytrace.nix common;
               ferret = import ./nix/ferret.nix common;
               vips = import ./nix/vips.nix common;
             };
@@ -437,6 +445,20 @@
         {
           parsec-x86_64-musl-static-serial = check "x86_64" "x86-64";
           parsec-aarch64-musl-static-serial = check "aarch64" "ARM aarch64";
+        } // lib.optionalAttrs (builtins.elem system [ "aarch64-linux" "x86_64-linux" ]) {
+          deterministic-serial-guests =
+            let
+              arch = if system == "aarch64-linux" then "aarch64" else "x86_64";
+              packages = map (name:
+                self.packages.${system}."parsec-${arch}-musl-static-serial-${name}")
+                [ "facesim" "raytrace" "vips" "ferret" ];
+            in pkgs.runCommand "check-parsec-deterministic-serial-guests" {
+              nativeBuildInputs = [ pkgs.python3 ];
+            } ''
+              python ${./nix/check-serial-guests.py} \
+                ${self.packages.${system}.parsec-input-data} \
+                ${lib.escapeShellArgs (map toString packages)} > "$out"
+            '';
         });
     };
 }

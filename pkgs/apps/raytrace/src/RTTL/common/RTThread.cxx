@@ -49,7 +49,9 @@ protected:
       MultiThreadedSyncPrimitive(),
       m_thread(NULL) 
     {
+#ifndef PARSEC_HEADLESS
       PRINT(this);
+#endif
       m_finished_jobs = 0;
       memset(m_waitingClients, 0, sizeof(m_waitingClients));
     }

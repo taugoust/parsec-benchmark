@@ -116,7 +116,8 @@ im_histlin( IMAGE *im, const char *fmt, ... )
 
 	/* Add the date. ctime always attaches a '\n', gah.
 	 */
-	time( &timebuf );
+	/* Reproducible benchmark history: UTC Unix epoch, not build/run time. */
+	timebuf = 0;
 	strcat( line, ctime( &timebuf ) );
 	line[strlen( line ) - 1] = '\0';
 
