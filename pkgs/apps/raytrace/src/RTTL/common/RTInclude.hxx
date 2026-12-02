@@ -147,7 +147,7 @@ __forceinline int __builtin_expect(int a, int p) { return a; }
 #endif
 
 /// Defined if all SSE ops are emulated (SSE-less implementation).
-// Use SSE2 on x86 and the pinned sse2neon translation on AArch64.
+#define RT_EMULATE_SSE
 #ifdef  RT_EMULATE_SSE
 #include "RTEmulatedSSE.hxx"
 
